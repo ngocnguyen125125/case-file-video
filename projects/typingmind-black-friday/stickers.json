@@ -1,0 +1,8 @@
+{"hook": {"h": 520, "lift": 0.05},
+ "key": {"h": 300, "lift": 0.05},
+ "logo": {"h": 560, "lift": 0.12, "cell": 4.2},
+ "exhibit": {"h": 420, "cell": 3.4, "lift": 0.0},
+ "scissors": {"h": 190, "margin": 10},
+ "coins": {"h": 300},
+ "stopwatch": {"h": 360},
+ "magnifier": {"h": 340}}

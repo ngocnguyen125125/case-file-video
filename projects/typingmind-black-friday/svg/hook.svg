@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 330" width="200" height="330">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".45" stop-color="#f4f4f4"/><stop offset="1" stop-color="#555"/></linearGradient>
+    <linearGradient id="steel2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eeeeee"/><stop offset=".6" stop-color="#8c8c8c"/><stop offset="1" stop-color="#2a2a2a"/></linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="118" cy="34" r="19" stroke="#1a1a1a" stroke-width="20"/>
+    <circle cx="118" cy="34" r="19" stroke="url(#steel2)" stroke-width="12"/>
+    <path d="M118 56 L118 228 C118 312 34 314 34 244 L34 186" stroke="#1a1a1a" stroke-width="24"/>
+    <path d="M118 56 L118 228 C118 312 34 314 34 244 L34 186" stroke="url(#steel)" stroke-width="15"/>
+    <path d="M112 64 L112 226 C110 296 46 296 42 246" stroke="#ffffff" stroke-width="3.5" opacity=".75"/>
+  </g>
+  <path d="M22 192 L34 150 L48 192 Z" fill="url(#steel2)" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M42 196 L66 222 L44 216 Z" fill="url(#steel2)" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/>
+</svg>

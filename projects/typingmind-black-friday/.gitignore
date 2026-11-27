@@ -1,0 +1,17 @@
+# heavy or regenerated files (recreate them with the commands in README.md)
+node_modules/
+tts/
+kit/
+exp/
+qa/
+out/
+preview/
+raw/*
+!raw/logo_raw.png
+!raw/exhibit_raw.png
+svg/*
+!svg/hook.svg
+!svg/key.svg
+stickers.js
+storyboard.png
+*.log
