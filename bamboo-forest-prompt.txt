@@ -1,0 +1,125 @@
+Build a breathtaking, photorealistic ancient Chinese bamboo forest environment using Three.js, inspired by the visual quality of Black Myth: Wukong and Unreal Engine 5 cinematic environments.
+
+Deliver everything in a single HTML file. Three.js and its official addons may be loaded from a CDN. All environmental assets, geometry, textures, and shaders must be generated procedurally through code.
+
+This is NOT a playable game. It is an immersive, automatically animated cinematic environment.
+
+ENVIRONMENT
+
+Create a dense, expansive bamboo forest in the mountains of ancient China.
+
+- Thousands of tall, slender bamboo stalks with realistic proportions, segmented joints, natural curvature, and subtle color variations.
+- Dense bamboo foliage with individually shaped, thin, pointed leaves.
+- Multiple layers of vegetation extending deep into the distance.
+- Uneven mountainous terrain covered with moss, fallen bamboo leaves, grass, ferns, exposed roots, and weathered rocks.
+- An ancient winding stone pathway leading through the forest.
+- A shallow crystal-clear stream flowing naturally between moss-covered rocks.
+- A small ancient Chinese stone bridge crossing the stream.
+- A traditional Chinese pavilion partially hidden among the bamboo and morning mist.
+- Distant mountain silhouettes barely visible through atmospheric fog.
+
+The forest should feel ancient, peaceful, mysterious, and completely natural.
+
+LIGHTING AND ATMOSPHERE
+
+Set the scene during early morning, shortly after sunrise.
+
+- Warm sunlight penetrating the dense bamboo canopy.
+- Beautiful volumetric god rays passing between bamboo stalks.
+- Soft, realistic shadows cast by thousands of overlapping leaves.
+- Slowly drifting ground-level mist.
+- Atmospheric depth with progressively softer distant vegetation.
+- Subtle floating dust particles illuminated by sunlight.
+- Realistic green color variations, from dark emerald shadows to translucent golden-green leaves.
+- Simulate subsurface scattering as sunlight passes through thin bamboo leaves.
+- Physically based materials and ACES filmic tone mapping.
+
+NATURAL ANIMATION
+
+Make the entire forest feel alive.
+
+- Bamboo stalks gently bend and sway with the wind.
+- Leaves flutter independently using GPU-based vertex animation.
+- Wind moves through the forest in natural, irregular waves.
+- Occasional bamboo leaves detach and slowly fall toward the ground.
+- Mist continuously drifts between the trees.
+- Water flows around rocks with realistic ripples, reflections, and subtle foam.
+- Sunlight and foliage shadows shift naturally as the bamboo moves.
+- A few butterflies occasionally fly through illuminated areas.
+
+CINEMATIC CAMERA
+
+Create a continuous 30-second cinematic sequence.
+
+0–6 seconds:
+Begin with a wide establishing shot above the bamboo canopy, revealing distant mist-covered Chinese mountains.
+
+6–12 seconds:
+Slowly descend between towering bamboo stalks, passing through layers of foliage and volumetric sunlight.
+
+12–18 seconds:
+Transition into a low, smooth camera movement along the ancient stone pathway. Bamboo leaves gently fall across the foreground.
+
+18–24 seconds:
+Glide just above the flowing stream, passing moss-covered rocks and underneath the ancient stone bridge.
+
+24–30 seconds:
+Rise slowly to reveal a traditional Chinese pavilion surrounded by towering bamboo, drifting mist, and beautiful golden sunlight.
+
+Use smooth cinematic camera paths, natural parallax, subtle depth of field, and realistic camera movement.
+
+VISUAL QUALITY
+
+Prioritize photorealism above everything else.
+
+The environment must look like a professionally crafted AAA game environment, not a basic procedural Three.js demo.
+
+Avoid:
+- Cartoon or low-poly aesthetics.
+- Bamboo that looks like simple green cylinders.
+- Oversized leaves.
+- Repetitive vegetation patterns.
+- Flat terrain.
+- Artificially symmetrical tree placement.
+- Excessive bloom.
+- Oversaturated green colors.
+- Uniform fog.
+- Obvious primitive geometry.
+
+Use layered vegetation, detailed procedural meshes, realistic surface imperfections, organic distribution, physically based shading, and carefully composed cinematic framing.
+
+AUDIO
+
+Generate subtle environmental audio using the Web Audio API:
+
+- Gentle wind passing through bamboo.
+- Rustling leaves.
+- Flowing stream.
+- Distant birds.
+- Occasional bamboo creaking.
+
+No background music. Pure immersive nature ambience.
+
+TECHNICAL REQUIREMENTS
+
+- One standalone HTML file.
+- Three.js and official addons from CDN only.
+- No external models, textures, images, or audio assets.
+- Procedurally generated textures and geometry.
+- GPU-instanced vegetation.
+- Shader-based wind animation.
+- Level-of-detail optimization.
+- Frustum culling.
+- Soft shadows and ambient occlusion.
+- Volumetric lighting or convincing optimized approximations.
+- Selective bloom.
+- Realistic water shaders.
+- Responsive fullscreen rendering.
+- Automatic playback and continuous cinematic looping.
+- Target smooth performance on modern desktop browsers.
+
+Do not add characters, combat, gameplay mechanics, HUD, menus, text overlays, or loading screens.
+
+Make the viewer feel as if they are physically standing inside an ancient Chinese bamboo forest.
+
+Return the complete, working HTML file.
