@@ -192,11 +192,13 @@ renderer.shadowMap.autoUpdate = false;
 const GPU = (() => { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; })();
 const TIER = QS.get('q') || (/swiftshader|llvmpipe|software|mali|adreno|powervr/i.test(GPU) ? 'low' : /rtx|gtx (1[06-9]|9[78])|rx [5-9]\d{3}|radeon pro|quadro|arc\(tm\) a[57]|apple m\d (pro|max|ultra)|m[2-9] (pro|max|ultra)/i.test(GPU) ? 'high' : 'medium');
 const Q = {
-  low: { dens: 0.5, shadow: 1024, msaa: 0, dpr: 1.0, steps: 14, cover: 0.45 },
-  medium: { dens: 0.78, shadow: 2048, msaa: 4, dpr: 1.25, steps: 22, cover: 0.75 },
-  high: { dens: 1.0, shadow: 4096, msaa: 4, dpr: 1.5, steps: 30, cover: 1.0 },
-}[TIER] || { dens: 1.0, shadow: 4096, msaa: 4, dpr: 1.5, steps: 30, cover: 1.0 };
-let DPR = Math.min(window.devicePixelRatio || 1, Q.dpr);
+  low: { dens: 0.5, shadow: 1024, msaa: 0, dpr: 1.0, px: 1.6e6, steps: 14, cover: 0.45 },
+  medium: { dens: 0.78, shadow: 2048, msaa: 4, dpr: 2, px: 3.0e6, steps: 22, cover: 0.75 },
+  high: { dens: 1.0, shadow: 4096, msaa: 4, dpr: 2, px: 5.0e6, steps: 30, cover: 1.0 },
+}[TIER] || { dens: 1.0, shadow: 4096, msaa: 4, dpr: 2, px: 5.0e6, steps: 30, cover: 1.0 };
+// internal resolution: native pixels up to a per-tier pixel budget (never an upscale unless the display is larger than the budget)
+const maxDPR = () => Math.min(window.devicePixelRatio || 1, Q.dpr, Math.sqrt(Q.px / Math.max(1, innerWidth * innerHeight)));
+let DPR = maxDPR();
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.12, 9000);
@@ -328,7 +330,7 @@ float fogTau(vec3 ro, vec3 p){
   vec3 d = p - ro; float dist = length(d); float ry = d.y / max(dist, 1e-3);
   if (abs(ry) < 1e-4) ry = 1e-4;
   const float b = 1.0 / 78.0;
-  return 0.0026 * exp(-b * ro.y) * (1.0 - exp(-dist * ry * b)) / (ry * b);
+  return 0.0019 * exp(-b * ro.y) * (1.0 - exp(-dist * ry * b)) / (ry * b);
 }
 vec3 applyAtmos(vec3 col, vec3 ro, vec3 p, float time){
   float tau = fogTau(ro, p);
@@ -427,7 +429,8 @@ const terrainMat = patchMat(new THREE.MeshStandardMaterial({ roughness: 0.95, me
     vec3 lit = mix(texture2D(tLit, wuv * 0.43).rgb, texture2D(tLit, wuv.yx * 0.171 + 0.37).rgb, 0.3) * (0.62 + 0.6 * nB);
     float slope = 1.0 - normalize(vWN).y;
     float mossM = smoothstep(0.40, 0.62, nA * 0.55 + nB * 0.45 + vMask.x * 0.25 + (nC - 0.5) * 0.25);
-    vec3 moss = mix(vec3(0.022, 0.05, 0.012), vec3(0.085, 0.14, 0.03), nC) * (0.65 + 0.7 * nD);
+    float mossD = texture2D(tLit, wuv * 1.37 + 0.21).g;                                             // fine clumpy structure so moss is never a flat smear
+    vec3 moss = mix(vec3(0.022, 0.05, 0.012), vec3(0.085, 0.14, 0.03), nC) * (0.65 + 0.7 * nD) * (0.45 + 2.6 * mossD);
     vec3 soil = vec3(0.075, 0.058, 0.04) * (0.55 + 0.9 * nC);
     vec3 gc = mix(lit, moss, mossM * 0.9);
     gc = mix(gc, soil, smoothstep(0.18, 0.42, slope) * 0.7);
@@ -1141,7 +1144,7 @@ void main(){
     vec2 q = p.xz * 0.043 + vec2(uTime * 0.034, uTime * 0.019);
     float n = texture2D(tNoise, q).r * 0.62 + texture2D(tNoise, q * 2.7 + vec2(-uTime * 0.03, p.y * 0.06)).g * 0.38;
     float low = exp(-max(hgt, 0.0) / 1.7) * smoothstep(0.36, 0.74, n);
-    float sigma = 0.030 * low, haze = 0.0045 * exp(-max(hgt - 9.0, 0.0) / 13.0) * (0.55 + 0.9 * n);
+    float sigma = 0.022 * low, haze = 0.0033 * exp(-max(hgt - 9.0, 0.0) / 13.0) * (0.55 + 0.9 * n);
     float lit = sunVis(p, mix(0.28, 1.0, smoothstep(8.0, 17.0, hgt)));
     float Ts = exp(-sigma * dt);
     sunS += T * (haze + sigma * 0.7) * lit * dt;
@@ -1167,7 +1170,7 @@ const VOLMIX = /* glsl */`
 vec3 applyVol(vec3 col, vec4 v, vec3 rd, vec3 sunCol){
   float cosT = dot(rd, SUN_DIR), g = 0.6;
   float ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * cosT, 1.5) * 0.25;
-  return col * v.b + hazeColor(rd) * 0.42 * v.g + sunCol * v.r * (0.15 + ph) * 0.30;
+  return col * v.b + hazeColor(rd) * 0.36 * v.g + sunCol * v.r * (0.15 + ph) * 0.30;
 }`;
 // 2) composite the volumetrics and AO over the scene
 const combMat = fsMat({
@@ -1210,11 +1213,13 @@ void main(){
 // 4) depth of field, bloom, ACES filmic tone mapping, grade, vignette, grain
 const finalMat = fsMat({
   tColor: { value: null }, tDepth: { value: null }, tBloom: { value: null }, uTexel: { value: new THREE.Vector2() }, uNear: { value: camera.near }, uFar: { value: camera.far },
-  uFocus: { value: 10 }, uMaxR: { value: 7 }, uExposure: { value: 1 }, uFade: { value: 0 }, uTime: U.uTime, uBloom: { value: 0.11 }, uAspect: { value: 1 }
+  uFocus: { value: 10 }, uMaxR: { value: 7 }, uExposure: { value: 1 }, uFade: { value: 0 }, uTime: U.uTime, uBloom: { value: 0.11 }, uAspect: { value: 1 }, uSharp: { value: 0.6 }
 }, /* glsl */`
-varying vec2 vUv; uniform sampler2D tColor, tDepth, tBloom; uniform vec2 uTexel; uniform float uNear, uFar, uFocus, uMaxR, uExposure, uFade, uTime, uBloom, uAspect;
+varying vec2 vUv; uniform sampler2D tColor, tDepth, tBloom; uniform vec2 uTexel; uniform float uNear, uFar, uFocus, uMaxR, uExposure, uFade, uTime, uBloom, uAspect, uSharp;
 float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
-float coc(float ld){ return clamp(abs(1.0 / uFocus - 1.0 / ld) * 1.05 - 0.02, 0.0, 1.0); }
+float coc(float ld){ float d = 1.0 / uFocus - 1.0 / ld; return clamp(abs(d) * (d < 0.0 ? 0.42 : 0.8) - 0.03, 0.0, 1.0); }   // gentle: only the very near field and far distance soften
+vec3 tm(vec3 c){ return c / (1.0 + max(c.r, max(c.g, c.b))); }
+vec3 itm(vec3 c){ return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.02); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 vec3 fit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 aces(vec3 c){
@@ -1233,16 +1238,24 @@ void main(){
       acc += texture2D(tColor, vUv + o).rgb * w; ws += w;
     }
   }
-  vec3 col = acc / ws + texture2D(tBloom, vUv).rgb * uBloom;
+  vec3 col = acc / ws;
+  float sh = uSharp * (1.0 - smoothstep(0.35, 1.1, R));                                                 // contrast-adaptive sharpening of everything in focus
+  if (sh > 0.01) {
+    vec3 m = tm(col), a = tm(texture2D(tColor, vUv + vec2(uTexel.x, 0.0)).rgb), b = tm(texture2D(tColor, vUv - vec2(uTexel.x, 0.0)).rgb);
+    vec3 c = tm(texture2D(tColor, vUv + vec2(0.0, uTexel.y)).rgb), d = tm(texture2D(tColor, vUv - vec2(0.0, uTexel.y)).rgb);
+    vec3 mn = min(m, min(min(a, b), min(c, d))), mx = max(m, max(max(a, b), max(c, d))), rg = (mx - mn) * 0.2;
+    col = itm(clamp(m + (m - (a + b + c + d) * 0.25) * sh, max(mn - rg, 0.0), min(mx + rg, 0.98)));
+  }
+  col += texture2D(tBloom, vUv).rgb * uBloom;
   vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0) / max(uAspect, 1.0);
   col *= 1.0 - 0.42 * smoothstep(0.22, 0.78, length(q));
   col = aces(col * uExposure);
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(col, col * col * (3.0 - 2.0 * col), 0.22);
+  col = mix(col, col * col * (3.0 - 2.0 * col), 0.30);
   col = mix(vec3(l), col, 0.94);
   col *= mix(vec3(0.95, 1.0, 1.045), vec3(1.035, 1.0, 0.955), smoothstep(0.02, 0.65, l));               // cool shadows, warm highlights
   col = mix(col * 12.92, 1.055 * pow(max(col, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));
-  col += (ign(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.02;
+  col += (ign(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.013;
   gl_FragColor = vec4(col * uFade, 1.0);
 }`);
 
@@ -1257,10 +1270,10 @@ function buildTargets() {
   for (let i = 0, bw = w >> 1, bh = h >> 1; i < 5 && bw > 8 && bh > 8; i++, bw >>= 1, bh >>= 1) { bloomDown.push(new THREE.WebGLRenderTarget(bw, bh, hf)); if (i < 4) bloomUp.push(new THREE.WebGLRenderTarget(bw, bh, hf)); }
   camera.aspect = w / h; camera.updateProjectionMatrix();
   combMat.uniforms.uVolTexel.value.set(1 / (w >> 1), 1 / (h >> 1)); finalMat.uniforms.uTexel.value.set(1 / w, 1 / h); finalMat.uniforms.uAspect.value = w / h;
-  finalMat.uniforms.uMaxR.value = h / 150;
+  finalMat.uniforms.uMaxR.value = h / 170; finalMat.uniforms.uSharp.value = DPR < (window.devicePixelRatio || 1) - 0.01 ? 0.85 : 0.6;
 }
 buildTargets();
-addEventListener('resize', buildTargets);
+addEventListener('resize', () => { DPR = maxDPR(); buildTargets(); });
 
 // ------------------------------------------------------------------ the stream: drawn after the scene so it can refract the bed and mirror the forest (screen-space)
 const waterScene = new THREE.Scene();
@@ -1500,10 +1513,16 @@ function tick() {
     accMs += dt * 1000; accN++;
     if (accN >= 80) {
       const avg = accMs / accN; accMs = accN = 0;
-      const maxD = Math.min(window.devicePixelRatio || 1, Q.dpr); let nd = DPR;
-      if (avg > 21 && DPR > 0.6) nd = Math.max(0.6, DPR - 0.15); else if (avg < 12.5 && DPR < maxD) nd = Math.min(maxD, DPR + 0.1);
-      if (nd !== DPR && simT - lastTune > 2.5) { DPR = nd; lastTune = simT; buildTargets(); }
-      else if (avg > 24 && DPR <= 0.85 && leafDetail > 0.5) { leafDetail -= 0.25; setLeafDetail(leafDetail); }
+      // foliage is thinned a little before any resolution is given up, and resolution never falls far below native
+      const maxD = maxDPR(), minD = Math.min(maxD, Math.max(0.8, maxD * 0.72));
+      if (simT - lastTune > 2.5) {
+        let nd = DPR;
+        if (avg > 23 && leafDetail > 0.75) { leafDetail = 0.75; setLeafDetail(leafDetail); lastTune = simT; }
+        else if (avg > 26 && DPR > minD) nd = Math.max(minD, DPR - 0.1);
+        else if (avg > 30 && leafDetail > 0.5) { leafDetail = 0.5; setLeafDetail(leafDetail); lastTune = simT; }
+        else if (avg < 13 && DPR < maxD) nd = Math.min(maxD, DPR + 0.1);
+        if (nd !== DPR) { DPR = nd; lastTune = simT; buildTargets(); }
+      }
     }
   }
 }
